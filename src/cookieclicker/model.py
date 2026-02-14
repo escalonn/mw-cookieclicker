@@ -25,7 +25,10 @@ class UpgradeLine:
     """
     name: str
     index: int
-    levels: list[tuple[int, int]]
+    levels: list[tuple[int, float]]
+    max_efficiency: float = 0.0
+    max_remaining_efficiency: list[float] = field(default_factory=list)
+    remaining_income: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -52,6 +55,9 @@ class GameData:
                 cost = int(row["Cost"])
                 income = int(row["Income"])
 
+                if name == "Click":
+                    income = int(income * 0.9)
+
                 if name not in upgrades_dict:
                     upgrades_dict[name] = []
                 upgrades_dict[name].append((level, cost, income))
@@ -60,7 +66,41 @@ class GameData:
         for idx, (name, levels_data) in enumerate(upgrades_dict.items()):
             levels_data.sort(key=lambda x: x[0])
             levels = [(cost, income) for _, cost, income in levels_data]
-            upgrade_lines.append(UpgradeLine(name=name, index=idx, levels=levels))
+
+            # Compute max efficiency (income/cost) for remaining levels starting from each index
+            # max_remaining_efficiency[i] = max(efficiency of level i, i+1, ...)
+            # We need an entry for when all levels are bought (index = len(levels)) which is 0.0
+            max_remaining = [0.0] * (len(levels) + 1)
+            # remaining_income[i] = sum(income of level i, i+1, ...)
+            remaining_inc = [0.0] * (len(levels) + 1)
+
+            # Start from the end
+            current_max = 0.0
+            current_inc_sum = 0.0
+            for i in range(len(levels) - 1, -1, -1):
+                cost, income = levels[i]
+                eff = 0.0
+                if cost > 0:
+                    eff = income / cost
+                # For cost 0, eff is infinite? We can cap or ignore.
+
+                current_max = max(current_max, eff)
+                max_remaining[i] = current_max
+
+                current_inc_sum += income
+                remaining_inc[i] = current_inc_sum
+
+            # max_efficiency (global) is just max_remaining[0]
+            global_max_eff = max_remaining[0]
+
+            upgrade_lines.append(UpgradeLine(
+                name=name,
+                index=idx,
+                levels=levels,
+                max_efficiency=global_max_eff,
+                max_remaining_efficiency=max_remaining,
+                remaining_income=remaining_inc
+            ))
 
         return cls(upgrades=upgrade_lines)
 
@@ -77,14 +117,14 @@ class GameData:
         """Starting levels: Click at 1, everything else at 0."""
         return (1,) + (0,) * (self.num_upgrades - 1)
 
-    def initial_rate(self) -> int:
+    def initial_rate(self) -> float:
         """Starting CPS (Click level 1 income)."""
         return self.upgrades[0].levels[0][1]
 
 
-def get_rate(levels: tuple[int, ...], data: GameData) -> int:
+def get_rate(levels: tuple[int, ...], data: GameData) -> float:
     """Compute total CPS for a given levels tuple."""
-    total = 0
+    total = 0.0
     for i, upgrade in enumerate(data.upgrades):
         for j in range(levels[i]):
             total += upgrade.levels[j][1]
@@ -93,7 +133,7 @@ def get_rate(levels: tuple[int, ...], data: GameData) -> int:
 
 def available_upgrades(
     levels: tuple[int, ...], data: GameData
-) -> list[tuple[int, int, int]]:
+) -> list[tuple[int, int, float]]:
     """Return available upgrades as (upgrade_idx, cost, marginal_income).
 
     An upgrade is available if the current level is below the max level
@@ -151,7 +191,7 @@ def compute_time(sequence: list[int], data: GameData, goal: float = GOAL) -> flo
 def compute_time_from_state(
     sequence: list[int],
     levels: tuple[int, ...],
-    rate: int,
+    rate: float,
     data: GameData,
     goal: float = GOAL,
 ) -> float:

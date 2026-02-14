@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from cookieclicker.model import GOAL, GameData, compute_time, get_rate
-from cookieclicker.solver import dp_solve, greedy_solve
+from cookieclicker.solver import dp_solve, greedy_solve, sa_solve
 
 
 def find_csv() -> Path:
@@ -52,6 +52,13 @@ def format_cookies(n: float) -> str:
     return f"{n:.0f}"
 
 
+ID_MAPPING = {
+    1: "a1", 2: "a2",
+    3: "b1", 4: "b2", 5: "b3", 6: "b4", 7: "b5",
+    8: "c1", 9: "c2", 10: "c3", 11: "c4", 12: "c5"
+}
+
+
 def print_strategy(sequence: list[int], data: GameData, goal: float) -> None:
     """Print a detailed breakdown of the strategy."""
     levels = list(data.initial_levels())
@@ -59,9 +66,9 @@ def print_strategy(sequence: list[int], data: GameData, goal: float) -> None:
     total_time = 0.0
     total_spent = 0
 
-    print(f"\n{'#':>3}  {'Upgrade':<20} {'Lvl':>3}  {'Cost':>10}  "
+    print(f"\n{'#':>3}  {'Upgrade':<20} {'ID':>3} {'Lvl':>3}  {'Cost':>10}  "
           f"{'CPS After':>12}  {'Wait':>10}  {'Cumul Time':>12}")
-    print("-" * 85)
+    print("-" * 88)
 
     for i, upgrade_idx in enumerate(sequence):
         upgrade = data.upgrades[upgrade_idx]
@@ -74,8 +81,9 @@ def print_strategy(sequence: list[int], data: GameData, goal: float) -> None:
         levels[upgrade_idx] = lvl + 1
         rate += income
 
+        display_id = ID_MAPPING.get(upgrade.index + 1, str(upgrade.index + 1))
         print(
-            f"{i + 1:>3}  {upgrade.name:<20} {lvl + 1:>3}  "
+            f"{i + 1:>3}  {upgrade.name:<20} {display_id:>3} {lvl + 1:>3}  "
             f"{format_cookies(cost):>10}  "
             f"{format_cookies(rate):>12}  "
             f"{format_time(wait):>10}  "
@@ -85,9 +93,9 @@ def print_strategy(sequence: list[int], data: GameData, goal: float) -> None:
     # Final wait
     final_wait = goal / rate
     total_time += final_wait
-    print("-" * 85)
+    print("-" * 88)
     print(
-        f"{'':>3}  {'[wait for goal]':<20} {'':>3}  "
+        f"{'':>3}  {'[wait for goal]':<20} {'':>3} {'':>3}  "
         f"{'':>10}  "
         f"{format_cookies(rate):>12}  "
         f"{format_time(final_wait):>10}  "
@@ -105,9 +113,15 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--method",
-        choices=["dp", "greedy"],
+        choices=["dp", "greedy", "sa"],
         default="dp",
-        help="Solver method (default: dp)",
+        help="Solver method (default: dp; sa = simulated annealing)",
+    )
+    parser.add_argument(
+        "--iterations",
+        type=int,
+        default=100_000,
+        help="Number of iterations for SA (default: 100,000)",
     )
     parser.add_argument(
         "--goal",
@@ -140,6 +154,8 @@ def main(argv: list[str] | None = None) -> None:
         result = dp_solve(data, goal=args.goal)
     elif args.method == "greedy":
         result = greedy_solve(data, goal=args.goal)
+    elif args.method == "sa":
+        result = sa_solve(data, goal=args.goal, iterations=args.iterations)
     else:
         print(f"Unknown method: {args.method}", file=sys.stderr)
         sys.exit(1)
