@@ -1,0 +1,19 @@
+[workspace]
+authors = ["Nick Escalona <nicholas.escalona@proton.me>"]
+channels = ["conda-forge"]
+name = "cookieclicker"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+solve = { cmd = "python -m cookieclicker.main", env = { PYTHONPATH = "src" } }
+test = { cmd = "pytest tests/ -v", env = { PYTHONPATH = "src" } }
+
+[dependencies]
+python = ">=3.11"
+
+[feature.test.dependencies]
+pytest = ">=7.0"
+
+[environments]
+test = ["test"]
