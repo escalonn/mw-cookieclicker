@@ -56,7 +56,8 @@ class GameData:
                 income = int(row["Income"])
 
                 if name == "Click":
-                    income = int(income * 0.9)
+                    # based on real testing of click efficiency
+                    income = int(income * 0.75)
 
                 if name not in upgrades_dict:
                     upgrades_dict[name] = []
