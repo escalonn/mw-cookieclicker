@@ -1,6 +1,8 @@
 # Cookie Clicker Optimal Strategy Solver
 
-Find the fastest strategy to reach 100 billion cookies in a cookie-clicker-style minigame.
+Find the fastest strategy to reach 100 billion cookies in a cookie-clicker-style minigame from Miliastra Wonderland.
+
+The project was in large part an exercise in learning Antigravity and working with the Claude and Gemini models.
 
 ## The Problem
 
