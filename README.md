@@ -17,13 +17,9 @@ Key mechanics:
 # Install
 pixi install
 
-# Solve (exact DP — finds optimum in <1 second)
+# Solve
 pixi run solve
 ```
-
-## Results
-
-The optimal strategy buys 139 upgrades and reaches 100 billion cookies in **31 minutes 14.5 seconds** (continuous model). The DP solver explores only ~157 states thanks to aggressive pruning.
 
 ## Algorithm
 
@@ -37,7 +33,7 @@ Three pruning strategies keep the search space tiny:
 ## Usage
 
 ```bash
-# Default: DP solver, 100B goal
+# Default: SA solver, 100B goal
 pixi run solve
 
 # Greedy heuristic (faster, not optimal)

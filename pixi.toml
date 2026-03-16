@@ -6,7 +6,7 @@ platforms = ["win-64"]
 version = "0.1.0"
 
 [tasks]
-solve = { cmd = "python -m cookieclicker.main", env = { PYTHONPATH = "src" } }
+solve = { cmd = "python -m cookieclicker.main --method sa --iterations 1000000", env = { PYTHONPATH = "src" } }
 test = { cmd = "pytest tests/ -v", env = { PYTHONPATH = "src" } }
 
 [dependencies]
