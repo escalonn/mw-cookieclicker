@@ -23,12 +23,9 @@ pixi run solve
 
 ## Algorithm
 
-Uses **exact dynamic programming** with memoization. The continuous model simplifies the problem: after each purchase the player has 0 cookies, so total time is `Σ(cost/rate) + goal/final_rate`.
+Uses **Simulated Annealing** seeded from a greedy solution. The continuous model simplifies time computation: after each purchase the player has 0 cookies, so total time is `Σ(cost/rate) + goal/final_rate`.
 
-Three pruning strategies keep the search space tiny:
-1. **Dominance**: skip upgrades costing ≥ another with ≤ income
-2. **Break-even**: skip if upgrade can't recoup its cost before the game ends
-3. **Branch-and-bound**: skip if lower bound on remaining time ≥ best known
+SA explores the space of purchase sequences by applying random moves (swap, replace, insert, delete) with a geometric cooling schedule, accepting worse solutions probabilistically to escape local optima.
 
 ## Usage
 
@@ -56,7 +53,7 @@ pixi run -e test test
 ├── upgrades.csv              # Upgrade data (costs and incomes)
 ├── src/cookieclicker/
 │   ├── model.py              # Game model and time computation
-│   ├── solver.py             # DP solver + greedy heuristic
+│   ├── solver.py             # SA solver + greedy heuristic
 │   └── main.py               # CLI entry point
 ├── tests/test_model.py       # Unit tests
 ├── pixi.toml                 # Project configuration

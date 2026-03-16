@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from cookieclicker.model import GOAL, GameData, compute_time, get_rate
-from cookieclicker.solver import dp_solve, greedy_solve, sa_solve
+from cookieclicker.solver import greedy_solve, sa_solve
 
 
 def find_csv() -> Path:
@@ -194,9 +194,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--method",
-        choices=["dp", "greedy", "sa"],
-        default="dp",
-        help="Solver method (default: dp; sa = simulated annealing)",
+        choices=["greedy", "sa"],
+        default="sa",
+        help="Solver method (default: sa; greedy = one-step look-ahead heuristic)",
     )
     parser.add_argument(
         "--iterations",
@@ -231,9 +231,7 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Method: {args.method}")
     print()
 
-    if args.method == "dp":
-        result = dp_solve(data, goal=args.goal)
-    elif args.method == "greedy":
+    if args.method == "greedy":
         result = greedy_solve(data, goal=args.goal)
     elif args.method == "sa":
         result = sa_solve(data, goal=args.goal, iterations=args.iterations)
